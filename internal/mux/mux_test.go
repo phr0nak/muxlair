@@ -162,8 +162,15 @@ func TestCurrentPrefersRexOverCmux(t *testing.T) {
 	t.Setenv("TMUX", "")
 	t.Setenv("CMUX_WORKSPACE_ID", "ws")
 	t.Setenv("REX_SESSION", "session:1")
+	t.Setenv("REX_BLOCK", "")
 	if got := Current(); got != "rex" {
 		t.Fatalf("got %q", got)
+	}
+	// Newer Rex sets only REX_BLOCK.
+	t.Setenv("REX_SESSION", "")
+	t.Setenv("REX_BLOCK", "block:1")
+	if got := Current(); got != "rex" {
+		t.Fatalf("REX_BLOCK only: got %q", got)
 	}
 	t.Setenv("TMUX", "/tmp/tmux-501/default,1,0")
 	if got := Current(); got != "tmux" {

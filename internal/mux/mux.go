@@ -26,12 +26,12 @@ type Target struct {
 // Current reports which multiplexer muxlair itself runs in: "tmux", "rex", "cmux"
 // or "". tmux wins when nested, since that is the client the user is looking at.
 // Rex comes before cmux: a Rex app started from a cmux shell inherits cmux's
-// variables, while cmux panes never get REX_SESSION.
+// variables, while cmux panes never get Rex's.
 func Current() string {
 	switch {
-	case os.Getenv("TMUX") != "" && (os.Getenv("REX_SESSION") == "" || inTmuxPane()):
+	case os.Getenv("TMUX") != "" && (!inRex() || inTmuxPane()):
 		return "tmux"
-	case os.Getenv("REX_SESSION") != "":
+	case inRex():
 		return "rex"
 	case os.Getenv("CMUX_WORKSPACE_ID") != "":
 		return "cmux"
@@ -40,7 +40,7 @@ func Current() string {
 }
 
 // inTmuxPane reports whether muxlair's own terminal is the tmux pane named by
-// TMUX_PANE. With both TMUX and REX_SESSION set, either tmux runs inside a Rex tab
+// TMUX_PANE. With both TMUX and a Rex variable set, either tmux runs inside a Rex tab
 // (yes) or the Rex server was started from a tmux shell and every Rex tab
 // inherited TMUX (no). If it can't tell, it says yes: the old behavior.
 func inTmuxPane() bool {

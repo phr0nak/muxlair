@@ -119,7 +119,7 @@ func rexFocus(t Target) error {
 // to muxlair's session the first one that accepts switches; upgrade if Rex
 // exposes the app in front.
 func rexShow(session, window string) error {
-	own := os.Getenv("REX_SESSION") // also set when muxlair runs in tmux inside a Rex tab
+	own := rexSession() // also set when muxlair runs in tmux inside a Rex tab
 	out, err := output("rex", "--autostart=false", "client", "ls", "--json")
 	if err != nil {
 		return err
@@ -228,7 +228,10 @@ func rexVT(s string) string {
 // rexOpen starts cmd in cwd in a new tab (a Rex "window") of the Rex session
 // muxlair runs in, and has the Rex app show it, like a new tmux window.
 func rexOpen(name, cwd, cmd string) error {
-	session := os.Getenv("REX_SESSION")
+	session := rexSession()
+	if session == "" {
+		return errors.New("can't tell which Rex session muxlair runs in")
+	}
 	out, err := output("rex", "window", "new", "-s", session, rexLabel(name), "-c", cwd, "--json", "--", "sh", "-c", cmd)
 	if err != nil {
 		return err
@@ -258,4 +261,25 @@ func rexLabel(name string) string {
 		return l
 	}
 	return "session"
+}
+
+// inRex reports whether muxlair runs in a Rex tab. Rex 0.1.0-preview.25 sets
+// only REX_BLOCK and REX_SERVER; older versions also set REX_SESSION.
+func inRex() bool { return os.Getenv("REX_SESSION") != "" || os.Getenv("REX_BLOCK") != "" }
+
+// rexSession is the id of the Rex session muxlair runs in: REX_SESSION, else
+// asked from rex, which finds it through REX_BLOCK. "" outside Rex.
+func rexSession() string {
+	if s := os.Getenv("REX_SESSION"); s != "" || os.Getenv("REX_BLOCK") == "" {
+		return s
+	}
+	out, err := output("rex", "--autostart=false", "whoami", "--json")
+	if err != nil {
+		return ""
+	}
+	var w struct {
+		SessionID string `json:"session_id"`
+	}
+	json.Unmarshal([]byte(out), &w)
+	return w.SessionID
 }

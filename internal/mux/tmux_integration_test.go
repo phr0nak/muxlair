@@ -177,6 +177,7 @@ func TestInheritedTmuxInRexPicksRex(t *testing.T) {
 	t.Setenv("TMUX", sock+",0,0")
 	t.Setenv("TMUX_PANE", strings.TrimSpace(string(pane)))
 	t.Setenv("REX_SESSION", "session:1")
+	t.Setenv("REX_BLOCK", "")
 	paneTTY, _ := exec.Command("tmux", "-S", sock, "display-message", "-p", "#{pane_tty}").Output()
 	defer func(f func() (string, error)) { ownTTY = f }(ownTTY)
 	ownTTY = func() (string, error) { return "/dev/ttys-not-that-pane", nil }
